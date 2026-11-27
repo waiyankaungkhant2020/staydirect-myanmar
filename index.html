@@ -9,6 +9,11 @@
     body { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; background-color: #f8fafc; }
     .fade-in { animation: fadeIn 0.25s ease-out; }
     @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+    input[type="date"] {
+      -webkit-appearance: none;
+      appearance: none;
+      min-height: 2.5rem;
+    }
   </style>
 </head>
 <body class="text-slate-800 antialiased min-h-screen flex flex-col">
@@ -54,23 +59,24 @@
     <!-- 1. GUEST DIRECT BOOKING PAGE                              -->
     <!-- ========================================================= -->
     <section id="view-guest" class="hidden fade-in space-y-6">
-      <div class="bg-gradient-to-r from-slate-900 via-slate-800 to-emerald-950 text-white rounded-2xl p-6 sm:p-8 shadow-sm">
+      <div class="bg-gradient-to-r from-slate-900 via-slate-800 to-emerald-950 text-white rounded-2xl p-5 sm:p-8 shadow-sm">
         <span class="inline-block px-2.5 py-1 bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 rounded-full text-xs font-semibold mb-3">
           Official Hotel Direct Rate • Overnight & Day-Use Sessions
         </span>
         <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight mb-2" id="hero-hotel-name">Welcome</h1>
         <p class="text-sm text-slate-300 max-w-2xl" id="hero-hotel-sub">Reserve overnight stays or flexible daycation/hourly sessions directly via MMQR, mobile wallet, or at check-in.</p>
 
-        <div class="mt-6 bg-white/10 backdrop-blur-sm border border-white/15 rounded-xl p-4 grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <div>
+        <!-- MOBILE-OPTIMIZED SIDE-BY-SIDE DATE BAR -->
+        <div class="mt-6 bg-white/10 backdrop-blur-sm border border-white/15 rounded-xl p-3.5 sm:p-4 grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-3">
+          <div class="min-w-0">
             <label class="block text-[11px] uppercase tracking-wider text-slate-300 font-semibold mb-1">Check-In Date</label>
-            <input type="date" id="guest-checkin" onchange="recalcTotals()" class="w-full px-3 py-2 rounded-lg bg-white text-slate-900 text-sm font-medium focus:outline-none" />
+            <input type="date" id="guest-checkin" onchange="onCheckInChange()" class="w-full min-w-0 appearance-none px-2.5 sm:px-3 py-2 rounded-lg bg-white text-slate-900 text-base sm:text-sm font-medium focus:outline-none" />
           </div>
-          <div>
-            <label class="block text-[11px] uppercase tracking-wider text-slate-300 font-semibold mb-1">Check-Out Date (Overnight)</label>
-            <input type="date" id="guest-checkout" onchange="recalcTotals()" class="w-full px-3 py-2 rounded-lg bg-white text-slate-900 text-sm font-medium focus:outline-none" />
+          <div class="min-w-0">
+            <label class="block text-[11px] uppercase tracking-wider text-slate-300 font-semibold mb-1">Check-Out Date</label>
+            <input type="date" id="guest-checkout" onchange="recalcTotals()" class="w-full min-w-0 appearance-none px-2.5 sm:px-3 py-2 rounded-lg bg-white text-slate-900 text-base sm:text-sm font-medium focus:outline-none" />
           </div>
-          <div class="flex flex-col justify-end">
+          <div class="col-span-2 sm:col-span-1 flex flex-col justify-end">
             <div class="px-3 py-2.5 rounded-lg bg-slate-900/60 border border-white/10 text-sm font-bold text-emerald-300 text-center" id="guest-nights-label">
               1 Night Stay
             </div>
@@ -111,6 +117,7 @@
             </span>
             <span class="font-bold text-slate-800">Live Auto-Sync Active</span>
             <span class="text-slate-400 hidden sm:inline" id="live-last-checked">• Checking every 15s</span>
+            <span id="telegram-status-pill" class="hidden px-2 py-0.5 rounded-full bg-sky-50 text-sky-700 border border-sky-200 font-bold text-[11px]">Telegram Alerts ON</span>
           </div>
           <div class="flex items-center gap-2">
             <button onclick="toggleBellSound()" id="btn-toggle-sound" class="px-2.5 py-1 rounded-lg font-bold bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100 transition">
@@ -160,7 +167,7 @@
           <div class="flex flex-wrap gap-2">
             <button onclick="switchAdminTab('bookings')" id="tab-admin-bookings" class="px-3.5 py-2 rounded-lg text-xs font-bold bg-slate-900 text-white">Incoming Bookings & Slips</button>
             <button onclick="switchAdminTab('rooms')" id="tab-admin-rooms" class="px-3.5 py-2 rounded-lg text-xs font-bold bg-white text-slate-600 border border-slate-200">Online Room Quota & Session Rates</button>
-            <button onclick="switchAdminTab('settings')" id="tab-admin-settings" class="hidden px-3.5 py-2 rounded-lg text-xs font-bold bg-white text-slate-600 border border-slate-200">Owner Settings (MMQR & PINs)</button>
+            <button onclick="switchAdminTab('settings')" id="tab-admin-settings" class="hidden px-3.5 py-2 rounded-lg text-xs font-bold bg-white text-slate-600 border border-slate-200">Owner Settings (MMQR, Telegram & PINs)</button>
           </div>
 
           <button onclick="exportBookingsToExcel()" class="px-3.5 py-2 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm flex items-center gap-1.5">
@@ -168,7 +175,7 @@
           </button>
         </div>
 
-        <!-- TAB 1: INCOMING BOOKINGS & SLIPS (WITH FILTER BAR) -->
+        <!-- TAB 1: INCOMING BOOKINGS & SLIPS -->
         <div id="admin-panel-bookings" class="space-y-3">
           <div class="bg-white p-3.5 rounded-xl border border-slate-200 shadow-xs grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5 items-end">
             <div class="lg:col-span-2">
@@ -193,9 +200,9 @@
               </select>
             </div>
             <div class="flex gap-1.5">
-              <div class="flex-1">
+              <div class="flex-1 min-w-0">
                 <label class="block text-[11px] font-semibold text-slate-500 uppercase mb-1">Check-In Date</label>
-                <input type="date" id="filter-date" onchange="renderAdminDashboard()" class="w-full px-2 py-1.5 border border-slate-300 rounded-lg text-xs bg-white" />
+                <input type="date" id="filter-date" onchange="renderAdminDashboard()" class="w-full min-w-0 appearance-none px-2 py-1.5 border border-slate-300 rounded-lg text-xs bg-white" />
               </div>
               <div class="flex items-end">
                 <button onclick="resetBookingFilters()" title="Reset Filters" class="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold">
@@ -267,11 +274,11 @@
           <div id="admin-rooms-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
         </div>
 
-        <!-- TAB 3: OWNER-ONLY SETTINGS (MMQR, WALLETS & ROLE PINs) -->
+        <!-- TAB 3: OWNER-ONLY SETTINGS -->
         <div id="admin-panel-settings" class="hidden bg-white p-6 rounded-2xl border border-slate-200 max-w-2xl space-y-5">
           <div class="flex items-center justify-between border-b pb-3">
             <div>
-              <h3 class="font-bold text-base text-slate-900">Owner Settings – Payment, MMQR & Access PINs</h3>
+              <h3 class="font-bold text-base text-slate-900">Owner Settings – Payment, MMQR, Telegram & PINs</h3>
               <p class="text-xs text-slate-500">Only visible when logged in with the Hotel Owner PIN.</p>
             </div>
             <span class="px-2.5 py-1 bg-indigo-100 text-indigo-800 text-[11px] font-bold rounded-full">OWNER ONLY</span>
@@ -288,6 +295,25 @@
             </div>
           </div>
 
+          <!-- TELEGRAM INSTANT NOTIFICATION BOX -->
+          <div class="p-4 bg-sky-50 border border-sky-200 rounded-xl space-y-3">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <h4 class="font-bold text-sm text-sky-950">24/7 Telegram Instant Phone Alerts (Works Even When Laptop Is Closed)</h4>
+                <p class="text-xs text-sky-800 mt-0.5">Add your StayDirect Telegram Bot to your hotel's staff/owner Telegram group and enter the numeric Group Chat ID below.</p>
+              </div>
+              <span class="px-2 py-0.5 bg-sky-600 text-white text-[10px] font-bold rounded-md">24/7 PUSH</span>
+            </div>
+
+            <div class="flex flex-wrap gap-2">
+              <input type="text" id="set-telegram-chat-id" placeholder="e.g. -1001234567890" class="flex-1 min-w-[180px] px-3 py-2 border border-sky-300 bg-white rounded-lg text-sm font-mono" />
+              <button onclick="sendTestTelegramAlert()" id="btn-test-telegram" class="px-3.5 py-2 bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold rounded-lg transition">
+                Send Test Alert
+              </button>
+            </div>
+          </div>
+
+          <!-- MMQR UPLOAD BOX -->
           <div class="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-3">
             <div class="flex items-start justify-between gap-3">
               <div>
@@ -348,7 +374,7 @@
       <div id="super-login-box" class="max-w-sm mx-auto bg-white rounded-2xl shadow-sm border border-slate-200 p-6 text-center my-8">
         <span class="px-2.5 py-1 bg-indigo-100 text-indigo-700 text-[11px] font-bold rounded-full">PLATFORM OWNER</span>
         <h2 class="text-lg font-bold text-slate-900 mt-2">Master Super-Admin</h2>
-        <p class="text-xs text-slate-500 mt-1 mb-4">Onboard new hotels, configure MMQR & room types, and manage licenses</p>
+        <p class="text-xs text-slate-500 mt-1 mb-4">Onboard new hotels, configure MMQR & Telegram alerts, and manage licenses</p>
         <input type="password" id="super-pass-input" placeholder="Master Password" class="w-full text-center px-4 py-2.5 border border-slate-300 rounded-xl mb-3 text-sm" onkeydown="if(event.key==='Enter') unlockSuperAdmin()" />
         <button onclick="unlockSuperAdmin()" class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl text-sm">
           Access Super-Admin
@@ -383,9 +409,15 @@
               <label class="block text-xs font-semibold text-slate-600 mb-1">Upload Hotel MMQR Image (Optional)</label>
               <input type="file" id="sa-mmqr-file" accept="image/*" class="w-full text-xs text-slate-500" />
             </div>
-            <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1">Hotel Phone / Viber (Optional)</label>
-              <input type="text" id="sa-kbz" placeholder="09..." class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" />
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Hotel Phone / Viber</label>
+                <input type="text" id="sa-kbz" placeholder="09..." class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-sky-700 mb-1">Telegram Chat ID</label>
+                <input type="text" id="sa-tg-id" placeholder="-100..." class="w-full px-3 py-2 border border-sky-300 rounded-lg text-sm font-mono" />
+              </div>
             </div>
             <div class="grid grid-cols-2 gap-2">
               <div>
@@ -445,7 +477,7 @@
 
   </main>
 
-  <!-- SESSION RATE MANAGER MODAL (FOR HOTEL OWNER/STAFF) -->
+  <!-- SESSION RATE MANAGER MODAL -->
   <div id="modal-sessions" class="hidden fixed inset-0 bg-slate-950/60 z-50 flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4">
       <div class="flex items-center justify-between border-b pb-3">
@@ -498,7 +530,7 @@
     </div>
   </div>
 
-  <!-- GUEST BOOKING MODAL (OVERNIGHT OR SESSION SELECTOR) -->
+  <!-- GUEST BOOKING MODAL -->
   <div id="modal-book" class="hidden fixed inset-0 bg-slate-950/60 z-50 flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4 max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between border-b pb-3">
@@ -590,7 +622,7 @@
   </div>
 
   <!-- ========================================================= -->
-  <!-- JAVASCRIPT LOGIC: INCLUDES SAFE DELETE ROOM CATEGORY      -->
+  <!-- JAVASCRIPT LOGIC: COMPLETE ENGINE                         -->
   <!-- ========================================================= -->
   <script>
     const SUPABASE_URL = "https://xrwqbdjvuztjgkknsank.supabase.co";
@@ -598,6 +630,9 @@
     const MASTER_SUPER_ADMIN_PASS = "WYKK2026";
     const STORAGE_BUCKET = "payment-slips";
     const MAX_ROOM_PHOTOS = 4;
+
+    // PASTE YOUR @BotFather TOKEN HERE (e.g. "7123456789:AAH...")
+    const TELEGRAM_BOT_TOKEN = "PASTE_YOUR_TELEGRAM_BOT_TOKEN_HERE";
 
     async function sbFetch(path, options = {}) {
       const headers = {
@@ -632,6 +667,25 @@
         throw new Error("Upload failed: " + errText);
       }
       return `${SUPABASE_URL}/storage/v1/object/public/${STORAGE_BUCKET}/${filePath}`;
+    }
+
+    async function sendTelegramNotification(chatId, textMessage) {
+      if (!chatId || !TELEGRAM_BOT_TOKEN || TELEGRAM_BOT_TOKEN.includes("PASTE_YOUR")) {
+        return { ok: false, reason: "Bot Token or Chat ID not configured" };
+      }
+      const res = await fetch(`https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          chat_id: chatId.trim(),
+          text: textMessage,
+          parse_mode: "HTML",
+          disable_web_page_preview: false
+        })
+      });
+      const data = await res.json();
+      if (!data.ok) throw new Error(data.description || "Telegram API error");
+      return data;
     }
 
     let currentHotel = null;
@@ -784,8 +838,27 @@
       const tomorrow = new Date(today);
       tomorrow.setDate(tomorrow.getDate() + 1);
       const fmt = d => d.toISOString().split("T")[0];
-      document.getElementById("guest-checkin").value = fmt(today);
-      document.getElementById("guest-checkout").value = fmt(tomorrow);
+      const ciEl = document.getElementById("guest-checkin");
+      const coEl = document.getElementById("guest-checkout");
+      ciEl.value = fmt(today);
+      ciEl.min = fmt(today);
+      coEl.value = fmt(tomorrow);
+      coEl.min = fmt(tomorrow);
+    }
+
+    function onCheckInChange() {
+      const ciEl = document.getElementById("guest-checkin");
+      const coEl = document.getElementById("guest-checkout");
+      if (ciEl.value) {
+        const nextDay = new Date(ciEl.value);
+        nextDay.setDate(nextDay.getDate() + 1);
+        const nextStr = nextDay.toISOString().split("T")[0];
+        coEl.min = nextStr;
+        if (!coEl.value || coEl.value <= ciEl.value) {
+          coEl.value = nextStr;
+        }
+      }
+      recalcTotals();
     }
 
     function getNights(inStr, outStr) {
@@ -1114,6 +1187,26 @@
           })
         });
 
+        if (currentHotel.telegram_chat_id) {
+          const portalUrl = `${window.location.origin}${window.location.pathname}?hotel=${currentHotel.slug}&view=admin`;
+          const dateLine = isSession ? `<b>Date:</b> ${ci}` : `<b>Dates:</b> ${ci} → ${co}`;
+          const slipLine = slipUrl ? `\n<b>Payment Slip:</b> <a href="${slipUrl}">View Receipt</a>` : "";
+          const tgText =
+            `🔔 <b>New Direct Booking (${refCode})</b>\n` +
+            `<b>Hotel:</b> ${currentHotel.name}\n` +
+            `<b>Guest:</b> ${name} (${phone})\n` +
+            `<b>Room:</b> ${bookedRoomType}\n` +
+            `<b>Package:</b> ${optionLabel}\n` +
+            `${dateLine}\n` +
+            `<b>Total:</b> ${total.toLocaleString()} MMK (${method})\n` +
+            `<b>Status:</b> ${statusText}${slipLine}\n\n` +
+            `👉 <a href="${portalUrl}">Open Hotel Booking Inbox</a>`;
+
+          sendTelegramNotification(currentHotel.telegram_chat_id, tgText).catch(err =>
+            console.warn("Telegram alert skipped:", err.message)
+          );
+        }
+
         closeModal("modal-book");
         document.getElementById("mb-name").value = "";
         document.getElementById("mb-phone").value = "";
@@ -1311,9 +1404,12 @@
       document.getElementById("kpi-pending").textContent = pendingCount;
       document.getElementById("kpi-available").textContent = `${availToday} / ${totalAllocated}`;
 
+      document.getElementById("telegram-status-pill").classList.toggle("hidden", !currentHotel.telegram_chat_id);
+
       const baseUrl = window.location.origin + window.location.pathname;
       document.getElementById("share-guest-url").textContent = `${baseUrl}?hotel=${currentHotel.slug}`;
       document.getElementById("share-admin-url").textContent = `${baseUrl}?hotel=${currentHotel.slug}&view=admin`;
+      document.getElementById("set-telegram-chat-id").value = currentHotel.telegram_chat_id || "";
       document.getElementById("set-phone").value = currentHotel.phone || "";
       document.getElementById("set-staff-pin").value = currentHotel.admin_pin || "1234";
       document.getElementById("set-owner-pin").value = currentHotel.owner_pin || "9999";
@@ -1487,7 +1583,30 @@
       }).join("");
     }
 
-    // SAFE DELETE ROOM CATEGORY (CHECKS FOR LINKED BOOKINGS FIRST)
+    async function sendTestTelegramAlert() {
+      const chatId = document.getElementById("set-telegram-chat-id").value.trim();
+      if (!chatId) return alert("Enter a Telegram Group Chat ID first (e.g. -1001234567890).");
+      if (!TELEGRAM_BOT_TOKEN || TELEGRAM_BOT_TOKEN.includes("PASTE_YOUR")) {
+        return alert("Please add your @BotFather Token in index.html (TELEGRAM_BOT_TOKEN) first.");
+      }
+
+      const btn = document.getElementById("btn-test-telegram");
+      btn.disabled = true;
+      btn.textContent = "Sending...";
+      try {
+        await sendTelegramNotification(
+          chatId,
+          `✅ <b>StayDirect Myanmar Connected!</b>\nInstant 24/7 reservation alerts are now active for <b>${currentHotel.name}</b>.`
+        );
+        alert("Test alert sent! Check your Telegram group now.");
+      } catch (e) {
+        alert("Telegram error: " + e.message + "\n\nMake sure your bot was added to that Telegram group and the minus (-) sign is included in the Chat ID.");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Send Test Alert";
+      }
+    }
+
     async function deleteRoomCategory(roomId) {
       const room = hotelRooms.find(r => r.id === roomId);
       if (!room) return;
@@ -1723,6 +1842,7 @@
     async function saveHotelSettings() {
       if (loggedInRole !== "owner") return;
       const updates = {
+        telegram_chat_id: document.getElementById("set-telegram-chat-id").value.trim() || null,
         phone: document.getElementById("set-phone").value.trim(),
         admin_pin: document.getElementById("set-staff-pin").value.trim() || "1234",
         owner_pin: document.getElementById("set-owner-pin").value.trim() || "9999",
@@ -1732,6 +1852,7 @@
       try {
         await sbFetch(`hotels?id=eq.${currentHotel.id}`, { method: "PATCH", body: JSON.stringify(updates) });
         currentHotel = { ...currentHotel, ...updates };
+        renderAdminDashboard();
         alert("Owner settings saved!");
       } catch (e) {
         alert("Error saving: " + e.message);
@@ -1761,7 +1882,7 @@
             <div class="flex items-center justify-between">
               <div>
                 <div class="font-bold text-sm text-slate-900">${h.name}</div>
-                <div class="text-xs text-slate-500">${h.location || ''}</div>
+                <div class="text-xs text-slate-500">${h.location || ''} ${h.telegram_chat_id ? '• Telegram ON' : ''}</div>
                 <div class="text-[11px] text-slate-600 mt-0.5">Staff PIN: <b>${h.admin_pin || '1234'}</b> • Owner PIN: <b class="text-indigo-700">${h.owner_pin || '9999'}</b></div>
               </div>
               <button onclick="superToggleHotel('${h.id}', ${!h.is_active})" class="px-2.5 py-1 rounded-full text-[11px] font-bold ${h.is_active ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">
@@ -1784,6 +1905,7 @@
       const slug = document.getElementById("sa-slug").value.trim().toLowerCase().replace(/[^a-z0-9-]/g, "-");
       const loc = document.getElementById("sa-loc").value.trim();
       const phone = document.getElementById("sa-kbz").value.trim();
+      const tgChatId = document.getElementById("sa-tg-id").value.trim() || null;
       const staffPin = document.getElementById("sa-staff-pin").value.trim() || "1234";
       const ownerPin = document.getElementById("sa-owner-pin").value.trim() || "9999";
       const mmqrFile = document.getElementById("sa-mmqr-file").files[0];
@@ -1807,6 +1929,7 @@
             slug,
             location: loc,
             phone: phone || null,
+            telegram_chat_id: tgChatId,
             kbzpay_number: null,
             wavepay_number: null,
             mmqr_url: mmqrUrl,
@@ -1819,6 +1942,7 @@
         document.getElementById("sa-slug").value = "";
         document.getElementById("sa-loc").value = "";
         document.getElementById("sa-kbz").value = "";
+        document.getElementById("sa-tg-id").value = "";
         document.getElementById("sa-mmqr-file").value = "";
         await loadSuperAdminHotels();
         alert(`Created live booking page for ${name}!`);
